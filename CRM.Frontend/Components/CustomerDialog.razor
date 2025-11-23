@@ -1,0 +1,81 @@
+@using CRM.Frontend.Models
+@using CRM.Frontend.Components
+@using MudBlazor
+@inject CustomerService CustomerService
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.h6" Class="mb-4">@(IsEdit ? "Edit Customer" : "Add New Customer")</MudText>
+        <EditForm Model="@Customer" OnValidSubmit="@HandleValidSubmit">
+            <DataAnnotationsValidator />
+            <MudTextField @bind-Value="Customer.FirstName" Label="First Name *" Variant="Variant.Outlined" Margin="Margin.Normal" Required="true" RequiredError="First Name is required" />
+            <ValidationMessage For="@(() => Customer.FirstName)" />
+            <MudTextField @bind-Value="Customer.LastName" Label="Last Name *" Variant="Variant.Outlined" Margin="Margin.Normal" Required="true" RequiredError="Last Name is required" />
+            <ValidationMessage For="@(() => Customer.LastName)" />
+            <MudTextField @bind-Value="Customer.Email" Label="Email *" Variant="Variant.Outlined" Margin="Margin.Normal" Required="true" RequiredError="Email is required" InputType="InputType.Email" />
+            <ValidationMessage For="@(() => Customer.Email)" />
+            <MudTextField @bind-Value="Customer.PhoneNumber" Label="Phone Number" Variant="Variant.Outlined" Margin="Margin.Normal" />
+            <MudTextField @bind-Value="Customer.Address" Label="Address" Variant="Variant.Outlined" Margin="Margin.Normal" Lines="2" />
+            <MudTextField @bind-Value="Customer.City" Label="City" Variant="Variant.Outlined" Margin="Margin.Normal" />
+            <MudTextField @bind-Value="Customer.State" Label="State" Variant="Variant.Outlined" Margin="Margin.Normal" />
+            <MudTextField @bind-Value="Customer.Country" Label="Country" Variant="Variant.Outlined" Margin="Margin.Normal" />
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Class="mt-4">@(IsEdit ? "Update" : "Create")</MudButton>
+            <MudButton Variant="Variant.Text" Color="Color.Default" OnClick="Cancel" Class="mt-4 ml-2">Cancel</MudButton>
+        </EditForm>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [Parameter] public Customer Customer { get; set; } = new();
+    [Parameter] public bool IsEdit { get; set; }
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    private async Task HandleValidSubmit()
+    {
+        try
+        {
+            if (IsEdit)
+            {
+                var (result, errorMessage) = await CustomerService.UpdateCustomerAsync(Customer.AccountId, Customer);
+                if (errorMessage != null)
+                {
+                    Snackbar.Add(errorMessage, Severity.Error);
+                }
+                else if (result != null)
+                {
+                    await OnClose.InvokeAsync(true);
+                }
+                else
+                {
+                    Snackbar.Add("Error updating customer", Severity.Error);
+                }
+            }
+            else
+            {
+                var (result, errorMessage) = await CustomerService.CreateCustomerAsync(Customer);
+                if (errorMessage != null)
+                {
+                    Snackbar.Add(errorMessage, Severity.Error);
+                }
+                else if (result != null)
+                {
+                    await OnClose.InvokeAsync(true);
+                }
+                else
+                {
+                    Snackbar.Add("Error creating customer", Severity.Error);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task Cancel()
+    {
+        await OnClose.InvokeAsync(false);
+    }
+}

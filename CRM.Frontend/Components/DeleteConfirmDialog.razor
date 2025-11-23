@@ -1,0 +1,50 @@
+@using CRM.Frontend.Components
+@using MudBlazor
+@inject CustomerService CustomerService
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.h6" Class="mb-4">Confirm Delete</MudText>
+        <MudText>Are you sure you want to delete customer <strong>@CustomerName</strong>? This action cannot be undone.</MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton Color="Color.Error" Variant="Variant.Filled" OnClick="ConfirmDelete">Delete</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [Parameter] public string CustomerName { get; set; } = string.Empty;
+    [Parameter] public int CustomerId { get; set; }
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    private async Task ConfirmDelete()
+    {
+        try
+        {
+            var (success, errorMessage) = await CustomerService.DeleteCustomerAsync(CustomerId);
+            if (errorMessage != null)
+            {
+                Snackbar.Add(errorMessage, Severity.Error);
+            }
+            else if (success)
+            {
+                await OnClose.InvokeAsync(true);
+            }
+            else
+            {
+                Snackbar.Add("Error deleting customer", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task Cancel()
+    {
+        await OnClose.InvokeAsync(false);
+    }
+}

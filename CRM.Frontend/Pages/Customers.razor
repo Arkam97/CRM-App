@@ -1,0 +1,231 @@
+@page "/customers"
+@using CRM.Frontend.Models
+@using CRM.Frontend.Services
+@using CRM.Frontend.Components
+@inject CustomerService CustomerService
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+
+<PageTitle>Customers</PageTitle>
+
+<MudContainer>
+    <MudText Typo="Typo.h4" Class="mb-4">Customer Management</MudText>
+
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OpenAddDialog" Class="mb-4">
+        Add New Account
+    </MudButton>
+
+    @if (_isLoading)
+    {
+        <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-2" />
+        <MudText>Loading customers...</MudText>
+    }
+    else if (_customers == null || !_customers.Any())
+    {
+        <MudAlert Severity="Severity.Info">No customers found. Click "Add New Account" to create your first customer.</MudAlert>
+    }
+    else
+    {
+        <MudTable Items="@_customers" Hover="true" Striped="true" Dense="true" Elevation="2">
+            <HeaderContent>
+                <MudTh>Account ID</MudTh>
+                <MudTh>First Name</MudTh>
+                <MudTh>Last Name</MudTh>
+                <MudTh>Email</MudTh>
+                <MudTh>Phone</MudTh>
+                <MudTh>Address</MudTh>
+                <MudTh>City</MudTh>
+                <MudTh>State</MudTh>
+                <MudTh>Country</MudTh>
+                <MudTh>Date Created</MudTh>
+                <MudTh>Actions</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                @if (_editingCustomerId == context.AccountId)
+                {
+                    <MudTd DataLabel="Account ID">@context.AccountId</MudTd>
+                    <MudTd DataLabel="First Name">
+                        <MudTextField @bind-Value="@_editingCustomer.FirstName" Variant="Variant.Outlined" dense="true" />
+                    </MudTd>
+                    <MudTd DataLabel="Last Name">
+                        <MudTextField @bind-Value="@_editingCustomer.LastName" Variant="Variant.Outlined" Dense="true" />
+                    </MudTd>
+                    <MudTd DataLabel="Email">
+                        <MudTextField @bind-Value="@_editingCustomer.Email" Variant="Variant.Outlined" Dense="true" />
+                    </MudTd>
+                    <MudTd DataLabel="Phone">
+                        <MudTextField @bind-Value="@_editingCustomer.PhoneNumber" Variant="Variant.Outlined" Dense="true" />
+                    </MudTd>
+                    <MudTd DataLabel="Address">
+                        <MudTextField @bind-Value="@_editingCustomer.Address" Variant="Variant.Outlined" Dense="true" />
+                    </MudTd>
+                    <MudTd DataLabel="City">
+                        <MudTextField @bind-Value="@_editingCustomer.City" Variant="Variant.Outlined" Dense="true" />
+                    </MudTd>
+                    <MudTd DataLabel="State">
+                        <MudTextField @bind-Value="@_editingCustomer.State" Variant="Variant.Outlined" Dense="true" />
+                    </MudTd>
+                    <MudTd DataLabel="Country">
+                        <MudTextField @bind-Value="@_editingCustomer.Country" Variant="Variant.Outlined" Dense="true" />
+                    </MudTd>
+                    <MudTd DataLabel="Date Created">@context.DateCreated.ToString("MM/dd/yyyy")</MudTd>
+                    <MudTd DataLabel="Actions">
+                        <MudButtonGroup>
+                            <MudButton Size="Size.Small" Color="Color.Success" StartIcon="@Icons.Material.Filled.Save" OnClick="@(() => SaveCustomer(context.AccountId))">Save</MudButton>
+                            <MudButton Size="Size.Small" Color="Color.Default" StartIcon="@Icons.Material.Filled.Cancel" OnClick="@CancelEdit">Cancel</MudButton>
+                        </MudButtonGroup>
+                    </MudTd>
+                }
+                else
+                {
+                    <MudTd DataLabel="Account ID">@context.AccountId</MudTd>
+                    <MudTd DataLabel="First Name">@context.FirstName</MudTd>
+                    <MudTd DataLabel="Last Name">@context.LastName</MudTd>
+                    <MudTd DataLabel="Email">@context.Email</MudTd>
+                    <MudTd DataLabel="Phone">@context.PhoneNumber</MudTd>
+                    <MudTd DataLabel="Address">@context.Address</MudTd>
+                    <MudTd DataLabel="City">@context.City</MudTd>
+                    <MudTd DataLabel="State">@context.State</MudTd>
+                    <MudTd DataLabel="Country">@context.Country</MudTd>
+                    <MudTd DataLabel="Date Created">@context.DateCreated.ToString("MM/dd/yyyy")</MudTd>
+                    <MudTd DataLabel="Actions">
+                        <MudButtonGroup>
+                            <MudButton Size="Size.Small" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit" OnClick="@(() => StartEdit(context))">Edit</MudButton>
+                            <MudButton Size="Size.Small" Color="Color.Error" StartIcon="@Icons.Material.Filled.Delete" OnClick="@(() => OpenDeleteDialog(context))">Delete</MudButton>
+                        </MudButtonGroup>
+                    </MudTd>
+                }
+            </RowTemplate>
+        </MudTable>
+    }
+</MudContainer>
+
+@code {
+    private List<Customer>? _customers;
+    private bool _isLoading = true;
+    private int? _editingCustomerId;
+    private Customer _editingCustomer = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCustomers();
+    }
+
+    private async Task LoadCustomers()
+    {
+        _isLoading = true;
+        try
+        {
+            var (customers, errorMessage) = await CustomerService.GetAllCustomersAsync();
+            if (errorMessage != null)
+            {
+                Snackbar.Add(errorMessage, Severity.Error);
+                _customers = new List<Customer>();
+            }
+            else
+            {
+                _customers = customers ?? new List<Customer>();
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error loading customers: {ex.Message}", Severity.Error);
+            _customers = new List<Customer>();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task OpenAddDialog()
+    {
+        var parameters = new DialogParameters<CustomerDialog>
+        {
+            { x => x.Customer, new Customer() },
+            { x => x.IsEdit, false },
+            { x => x.OnClose, EventCallback.Factory.Create<bool>(this, async (bool success) => 
+            {
+                if (success)
+                {
+                    await LoadCustomers();
+                    Snackbar.Add("Customer added successfully", Severity.Success);
+                }
+            })}
+        };
+
+        var options = new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
+        await DialogService.ShowAsync<CustomerDialog>("Add New Customer", parameters, options);
+    }
+
+    private void StartEdit(Customer customer)
+    {
+        _editingCustomerId = customer.AccountId;
+        _editingCustomer = new Customer
+        {
+            AccountId = customer.AccountId,
+            FirstName = customer.FirstName,
+            LastName = customer.LastName,
+            Email = customer.Email,
+            PhoneNumber = customer.PhoneNumber,
+            Address = customer.Address,
+            City = customer.City,
+            State = customer.State,
+            Country = customer.Country,
+            DateCreated = customer.DateCreated
+        };
+    }
+
+    private void CancelEdit()
+    {
+        _editingCustomerId = null;
+        _editingCustomer = new Customer();
+    }
+
+    private async Task SaveCustomer(int id)
+    {
+        try
+        {
+            var (updated, errorMessage) = await CustomerService.UpdateCustomerAsync(id, _editingCustomer);
+            if (errorMessage != null)
+            {
+                Snackbar.Add(errorMessage, Severity.Error);
+            }
+            else if (updated != null)
+            {
+                Snackbar.Add("Customer updated successfully", Severity.Success);
+                _editingCustomerId = null;
+                await LoadCustomers();
+            }
+            else
+            {
+                Snackbar.Add("Error updating customer", Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Error updating customer: {ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task OpenDeleteDialog(Customer customer)
+    {
+        var parameters = new DialogParameters<DeleteConfirmDialog>
+        {
+            { x => x.CustomerName, $"{customer.FirstName} {customer.LastName}" },
+            { x => x.CustomerId, customer.AccountId },
+            { x => x.OnClose, EventCallback.Factory.Create<bool>(this, async (bool success) => 
+            {
+                if (success)
+                {
+                    await LoadCustomers();
+                    Snackbar.Add("Customer deleted successfully", Severity.Success);
+                }
+            })}
+        };
+
+        var options = new DialogOptions { CloseOnEscapeKey = true, MaxWidth = MaxWidth.Small };
+        await DialogService.ShowAsync<DeleteConfirmDialog>("Confirm Delete", parameters, options);
+    }
+}
+

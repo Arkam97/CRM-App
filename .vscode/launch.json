@@ -1,0 +1,55 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    
+    {
+      "name": ".NET Core Launch (Backend API)",
+      "type": "coreclr",
+      "request": "launch",
+      "program": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "${workspaceFolder}/CRM.Backend/CRM.Backend.csproj"
+      ],
+      "cwd": "${workspaceFolder}/CRM.Backend",
+      "stopAtEntry": false,
+      "console": "internalConsole",
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "\\bNow listening on:\\s+(https?://\\S+)",
+        "uriFormat": "%s/swagger"
+      },
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "justMyCode": false
+    },
+    {
+      "name": ".NET Core Launch (Frontend)",
+      "type": "blazorwasm",
+      "request": "launch",
+      "preLaunchTask": "build-frontend",
+      "cwd": "${workspaceFolder}/CRM.Frontend",
+      "url": "https://localhost:7281",
+      "browser": "default"
+    },
+    {
+      "name": ".NET Core Attach",
+      "type": "coreclr",
+      "request": "attach"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Launch Backend & Frontend",
+      "configurations": [
+        ".NET Core Launch (Backend API)",
+        ".NET Core Launch (Frontend)"
+      ],
+      "stopAll": true,
+      "preLaunchTask": "build-all"
+    }
+  ]
+}
+
